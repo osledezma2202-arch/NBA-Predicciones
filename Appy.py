@@ -69,6 +69,57 @@ def buscar_info_jugador(nombre):
     }
 
 
+def obtener_biografia_y_logros(nombre):
+    perfiles = {
+        "LeBron James": {
+            "biografia": "Alero nacido el 30 de diciembre de 1984. Debutó con Cleveland en 2003 y es uno de los jugadores más completos de la historia.",
+            "logros": ["Máximo anotador histórico de la NBA", "4 MVP de temporada", "4 MVP de las Finales", "Más de 20 selecciones All-Star"],
+            "trofeos": ["Campeón NBA: 2012, 2013, 2016 y 2020"]
+        },
+        "Luka Doncic": {
+            "biografia": "Base-escolta esloveno nacido el 28 de febrero de 1999. Llegó a la NBA en 2018 y destacó desde su temporada de novato.",
+            "logros": ["Rookie del Año de la NBA", "Campeón de la Euroliga", "MVP de las Finales de la Euroliga", "Varias selecciones All-NBA"],
+            "trofeos": ["Euroliga: 2018"]
+        },
+        "Stephen Curry": {
+            "biografia": "Base estadounidense nacido el 14 de marzo de 1988. Revolucionó el baloncesto moderno gracias a su extraordinario tiro de larga distancia.",
+            "logros": ["2 MVP de temporada", "1 MVP de las Finales", "Máximo triplista histórico de la NBA", "Varias selecciones All-Star"],
+            "trofeos": ["Campeón NBA: 2015, 2017, 2018 y 2022"]
+        },
+        "Jayson Tatum": {
+            "biografia": "Alero estadounidense nacido el 3 de marzo de 1998. Es una de las principales figuras de los Boston Celtics.",
+            "logros": ["Campeón de NBA", "Varias selecciones All-NBA", "Múltiples apariciones All-Star", "MVP del All-Star Game"],
+            "trofeos": ["Campeón NBA: 2024"]
+        },
+        "Giannis Antetokounmpo": {
+            "biografia": "Alero griego nacido el 6 de diciembre de 1994. Conocido como «Greek Freak», destaca por su fuerza, altura y versatilidad.",
+            "logros": ["2 MVP de temporada", "MVP de las Finales", "Defensor del Año", "MVP del All-Star Game"],
+            "trofeos": ["Campeón NBA: 2021"]
+        },
+        "Shai Gilgeous-Alexander": {
+            "biografia": "Base canadiense nacido el 12 de julio de 1998. Es una de las estrellas principales de los Oklahoma City Thunder.",
+            "logros": ["MVP de la NBA", "Campeón de NBA", "Líder anotador de la liga", "Varias selecciones All-NBA"],
+            "trofeos": ["Campeón NBA: 2025"]
+        },
+        "Joel Embiid": {
+            "biografia": "Pívot camerunés nacido el 16 de febrero de 1994. Destaca por su combinación de fuerza interior y habilidad ofensiva.",
+            "logros": ["MVP de la temporada", "Líder anotador de la NBA", "Varias selecciones All-NBA", "Varias apariciones All-Star"],
+            "trofeos": []
+        },
+        "Nikola Jokic": {
+            "biografia": "Pívot serbio nacido el 19 de febrero de 1995. Es conocido por su extraordinario pase y su versatilidad ofensiva.",
+            "logros": ["3 MVP de temporada", "MVP de las Finales", "Varias selecciones All-NBA", "Varias apariciones All-Star"],
+            "trofeos": ["Campeón NBA: 2023"]
+        },
+    }
+
+    return perfiles.get(nombre, {
+        "biografia": "No hay una biografía detallada disponible en la base local.",
+        "logros": ["Logros no disponibles en la base local"],
+        "trofeos": []
+    })
+
+
 # --- MOCK / MODELO ---
 class SafeAzureMLMock(str):
     def __new__(cls, *args, **kwargs):
@@ -99,7 +150,6 @@ class SafeAzureMLMock(str):
         return np.array([21.4])
 
 
-# Intentar cargar el modelo si existe localmente o definir el fallback
 model_path = "model.pkl"
 if os.path.exists(model_path):
     try:
@@ -110,7 +160,6 @@ if os.path.exists(model_path):
 else:
     model = SafeAzureMLMock()
 
-# Base de conocimiento
 ESTADISTICAS_JUGADORES = {
     "LeBron James": {"pts": 24.8, "fga": 17.5, "fta": 5.4, "last_5": [26, 21, 28, 19, 30]},
     "Luka Doncic": {"pts": 31.3, "fga": 22.8, "fta": 8.7, "last_5": [34, 28, 41, 32, 25]},
@@ -122,7 +171,6 @@ ESTADISTICAS_JUGADORES = {
     "Nikola Jokic": {"pts": 26.1, "fga": 17.9, "fta": 5.8, "last_5": [29, 24, 21, 32, 26]},
 }
 
-# Formulario de entrada en Streamlit
 with st.form("nba_form"):
     col1, col2 = st.columns(2)
     with col1:
@@ -139,22 +187,40 @@ if submit:
     if not nombre_final:
         st.error("Por favor ingresa un nombre para el jugador.")
     else:
-        with st.spinner("Buscando foto, biografía y número de jersey..."):
+        with st.spinner("Buscando foto, dorsal, biografía y logros..."):
             info_jugador = buscar_info_jugador(nombre_final)
 
         if info_jugador:
+            perfil_extra = obtener_biografia_y_logros(nombre_final)
             foto_col, datos_col = st.columns([1, 2])
+
             with foto_col:
                 if info_jugador["foto"]:
-                    st.image(info_jugador["foto"], caption=info_jugador["nombre"], width=150)
+                    st.image(info_jugador["foto"], caption=info_jugador["nombre"], width=180)
+                else:
+                    st.info("Imagen no disponible")
+
             with datos_col:
                 st.subheader(info_jugador["nombre"])
                 jersey = info_jugador["jersey"]
-                st.write(f"**Número de jersey:** #{jersey}" if jersey else "**Número de jersey:** No disponible")
+                st.write(f"**Dorsal:** #{jersey}" if jersey else "**Dorsal:** No disponible")
+
+                st.markdown("**Biografía**")
+                st.write(perfil_extra["biografia"])
+
+                st.markdown("**Mayores logros**")
+                for logro in perfil_extra["logros"]:
+                    st.write(f"- {logro}")
+
+                if perfil_extra["trofeos"]:
+                    st.markdown("**🏆 Trofeos destacados**")
+                    for trofeo in perfil_extra["trofeos"]:
+                        st.write(f"- {trofeo}")
+
                 if info_jugador["perfil"]:
-                    st.link_button("Ver biografía del jugador en ESPN", info_jugador["perfil"])
+                    st.link_button("Ver perfil completo en ESPN", info_jugador["perfil"])
         else:
-            st.info("No se encontró una coincidencia exacta en ESPN o el servicio no está disponible. Verifica el nombre del jugador.")
+            st.info("No se encontró una coincidencia exacta en ESPN o el servicio no está disponible.")
             busqueda_url = f"https://www.espn.com/search/_/q/{quote(nombre_final)}"
             st.link_button("Buscar biografía del jugador en ESPN", busqueda_url)
 
@@ -173,7 +239,6 @@ if submit:
             historico_ultimos_5 = np.round(np.random.normal(pts_promedio, pts_promedio * 0.18, 5)).astype(int).tolist()
             historico_ultimos_5 = [max(0, p) for p in historico_ultimos_5]
 
-        # Crear datos de entrada estructurados para el modelo de 26 parámetros
         datos_modelo = pd.DataFrame({
             "pts_avg_3": [pts_promedio + np.random.uniform(-1.0, 1.0)],
             "pts_avg_5": [pts_promedio],
@@ -203,7 +268,6 @@ if submit:
             "opp_team": [rival.upper()],
         })
 
-        # Predicción
         try:
             prediccion = model.predict(datos_modelo)
             puntos_proyectados = prediccion[0]
@@ -211,10 +275,8 @@ if submit:
             puntos_proyectados = (pts_promedio * 0.4) + (fga_promedio * 0.8) + (fta_promedio * 0.5)
             puntos_proyectados = np.round(puntos_proyectados, 1)
 
-        # Mostrar predicción final
         st.success(f"🏀 **Predicción final para {nombre_final}:** {puntos_proyectados:.1f} puntos frente a {rival.upper()}.")
 
-        # Graficar Historial vs Predicción
         fig, ax = plt.subplots(figsize=(8, 4))
         rivales_historicos = ["CHI", "MIL", "PHI", "LAL", "BOS"]
         partidos_x = [f"Part. {5-i}\n(vs {riv})" for i, riv in enumerate(rivales_historicos)]
